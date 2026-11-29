@@ -25,6 +25,7 @@ PubSubClient subClient(subWifiClient);
 uint32_t lastPublishMs = 0;
 uint32_t lastPubConnectMs = 0;
 uint32_t lastSubConnectMs = 0;
+bool pubConnectFailed = false;  // für einmalige Fehlermeldung bei Broker-Ausfall
 
 // Außentemperatur-Cache (letzter gültiger Wert vom Sensor-Broker).
 float    aussenTemp = 0.0f;
@@ -192,6 +193,7 @@ bool begin() {
     pubClient.setServer(Config::MQTT_BROKER_HOST, Config::MQTT_BROKER_PORT);
     pubClient.setSocketTimeout(2);
     pubClient.setKeepAlive(120);
+    pubClient.setBufferSize(1024);  // Telemetrie-Payload > 256-Byte-Standardpuffer
     lastPublishMs = 0;
     lastPubConnectMs = 0;
 
@@ -221,7 +223,13 @@ bool tick(time_t ts,
         if (now - lastPubConnectMs >= 10000) {  // Backoff 10 s
             lastPubConnectMs = now;
             String id = clientId("FuBoHeiSt-");
-            pubClient.connect(id.c_str());
+            if (pubClient.connect(id.c_str())) {
+                Serial.println(F("MQTT: verbunden"));
+                pubConnectFailed = false;
+            } else if (!pubConnectFailed) {
+                Serial.println(F("MQTT FEHLER: Broker nicht erreichbar (Retry läuft)"));
+                pubConnectFailed = true;
+            }
         }
     } else {
         pubClient.loop();
@@ -231,8 +239,16 @@ bool tick(time_t ts,
                                                  roomTemps, roomValid, roomCount,
                                                  dsTemps, dsValid, dsCount,
                                                  posPct, posValid, posCount);
-                published = pubClient.publish(Config::MQTT_TOPIC, payload.c_str());
-                Serial.print("MQTT → ");
+                const bool ok = pubClient.publish(Config::MQTT_TOPIC, payload.c_str());
+                published = ok;
+                if (ok) {
+                    Serial.print(F("MQTT OK: "));
+                } else {
+                    Serial.print(F("MQTT FEHLER (publish fehlgeschlagen): "));
+                    // Verbindung vermutlich tot (half-open) → sofort neu verbinden.
+                    pubClient.disconnect();
+                    lastPubConnectMs = 0;
+                }
                 Serial.println(payload);
             }
             lastPublishMs = now;
