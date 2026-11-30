@@ -242,14 +242,14 @@ bool tick(time_t ts,
                 const bool ok = pubClient.publish(Config::MQTT_TOPIC, payload.c_str());
                 published = ok;
                 if (ok) {
-                    Serial.print(F("MQTT OK: "));
+                    Serial.println(F("MQTT OK"));
                 } else {
-                    Serial.print(F("MQTT FEHLER (publish fehlgeschlagen): "));
+                    Serial.println(F("MQTT FEHLER (publish fehlgeschlagen):"));
+                    Serial.println(payload);   // Payload nur im Fehlerfall zeigen (Diagnose)
                     // Verbindung vermutlich tot (half-open) → sofort neu verbinden.
                     pubClient.disconnect();
                     lastPubConnectMs = 0;
                 }
-                Serial.println(payload);
             }
             lastPublishMs = now;
         }

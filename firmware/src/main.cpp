@@ -329,8 +329,8 @@ void processCommand(const String& line) {
 
     if (c == 'h') {
         Serial.println(F("--- Befehle ---"));
-        Serial.println(F("  k<N>  Ventil N kalibrieren (Referenzlauf, Hub speichern)"));
-        Serial.println(F("  v<N> [0-100|a|z]  Ventil N auf X% (a=auf, z=zu), ohne Arg = Position"));
+        Serial.println(F("  k<N>  Ventil N kalibrieren (N = 1..8)"));
+        Serial.println(F("  v<N> [0-100|a|z]  Ventil N auf X% (a=auf, z=zu), ohne Arg = Position (N = 1..8)"));
         Serial.println(F("  i     Status aller Ventile"));
         Serial.println(F("  t     DS18B20-Temperaturen lesen"));
         Serial.println(F("  s     DS18B20 suchen: Adresse + Temperatur"));
@@ -341,9 +341,9 @@ void processCommand(const String& line) {
     }
 
     if (c == 'i') {
-        Serial.println(F("Kanal  Position  Ref  Hub"));
+        Serial.println(F("Ventil  Position  Ref  Hub"));
         for (int ch = 0; ch < 8; ch++) {
-            Serial.printf("  %d   %6ld   %c   %lu\n", ch,
+            Serial.printf("  %d   %6ld   %c   %lu\n", ch + 1,
                           static_cast<long>(valve.position(ch)),
                           valve.hasReference(ch) ? 'j' : 'n',
                           static_cast<unsigned long>(valve.stroke(ch)));
@@ -352,39 +352,40 @@ void processCommand(const String& line) {
     }
 
     if (c == 'k') {
-        const int ch = line.substring(1).toInt();
-        if (ch < 0 || ch > 7) { Serial.println(F("Kanal 0..7")); return; }
-        if (valve.calibrate(ch)) Serial.printf("Kalibriere Ventil %d...\n", ch);
+        const int n = line.substring(1).toInt();   // 1..8
+        if (n < 1 || n > 8) { Serial.println(F("Ventil 1..8")); return; }
+        if (valve.calibrate(n - 1)) Serial.printf("Kalibriere Ventil %d...\n", n);
         else Serial.println(F("Ventilsteuerung beschaefigt"));
         return;
     }
 
     if (c == 'v') {
-        // Kanal-Ziffern nach 'v' extrahieren
+        // Ventil-Nummer nach 'v' extrahieren (1..8)
         int i = 1;
         while (i < line.length() && line[i] >= '0' && line[i] <= '9') i++;
-        if (i == 1) { Serial.println(F("Kanal fehlt (v<N>)")); return; }
-        const int ch = line.substring(1, i).toInt();
-        if (ch < 0 || ch > 7) { Serial.println(F("Kanal 0..7")); return; }
+        if (i == 1) { Serial.println(F("Ventil fehlt (v<N>)")); return; }
+        const int n = line.substring(1, i).toInt();
+        if (n < 1 || n > 8) { Serial.println(F("Ventil 1..8")); return; }
+        const int ch = n - 1;
 
         String arg = line.substring(i);
         arg.trim();
 
         if (arg.length() == 0) {
-            Serial.printf("v%d: pos=%ld/%lu pulse (ref=%c)\n", ch,
+            Serial.printf("v%d: pos=%ld/%lu pulse (ref=%c)\n", n,
                           static_cast<long>(valve.position(ch)),
                           static_cast<unsigned long>(valve.stroke(ch)),
                           valve.hasReference(ch) ? 'j' : 'n');
         } else if (arg == "a") {
-            if (valve.open(ch)) Serial.printf("v%d: auf...\n", ch);
+            if (valve.open(ch)) Serial.printf("v%d: auf...\n", n);
             else Serial.println(F("beschaeftigt"));
         } else if (arg == "z") {
-            if (valve.close(ch)) Serial.printf("v%d: zu...\n", ch);
+            if (valve.close(ch)) Serial.printf("v%d: zu...\n", n);
             else Serial.println(F("beschaeftigt"));
         } else {
             const int pct = arg.toInt();
             if (pct < 0 || pct > 100) { Serial.println(F("0..100, a oder z")); return; }
-            if (valve.moveTo(ch, pct)) Serial.printf("v%d -> %d %%...\n", ch, pct);
+            if (valve.moveTo(ch, pct)) Serial.printf("v%d -> %d %%...\n", n, pct);
             else Serial.println(F("nicht kalibriert oder beschaefigt"));
         }
         return;

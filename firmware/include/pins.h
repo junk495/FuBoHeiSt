@@ -10,16 +10,18 @@ constexpr uint8_t I2C_SDA = 1;
 constexpr uint8_t I2C_SCL = 2;
 
 // 8 Motor-Kanäle (4× DRV8833): Index 0..7 = M1..M8, je {IN1, IN2}
+// Die geraden Motoren (2/4/6/8) sind am Stecker verpolt (CN2/4/6/8: A/B getauscht,
+// siehe docs/schaltung/02-motor-treiber.md) → IN1/IN2 hier getauscht.
 constexpr uint8_t MOTOR_COUNT = 8;
 constexpr uint8_t MOTOR_IN[MOTOR_COUNT][2] = {
     {4,  5},   // M1 – Zone 1 (U2-A)
-    {6,  7},   // M2 – Zone 2 (U2-B)
+    {7,  6},   // M2 – Zone 2 (U2-B) – verpolt
     {8,  9},   // M3 – Zone 3 (U3-A)
-    {10, 11},  // M4 – Zone 4 (U3-B)
+    {11, 10},  // M4 – Zone 4 (U3-B) – verpolt
     {12, 13},  // M5 – Zone 5 (U4-A)
-    {14, 15},  // M6 – Zone 6 (U4-B)
+    {15, 14},  // M6 – Zone 6 (U4-B) – verpolt
     {16, 17},  // M7 – Zone 7 (U5-A)
-    {41, 42},  // M8 – Reserve (U5-B)
+    {42, 41},  // M8 – Reserve (U5-B) – verpolt
 };
 
 // DRV8833 – global
